@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stroop 效应实验 | 认知心理学复现</title>
+  <style>
+    /* ─── 全局 ─── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #1a1a2e;
+      --panel:     #16213e;
+      --accent:    #0f3460;
+      --highlight: #e94560;
+      --text:      #eaeaea;
+      --muted:     #8892a4;
+      --green:     #4caf50;
+      --red:       #f44336;
+      --yellow:    #ffeb3b;
+      --blue:      #2196f3;
+      --radius:    12px;
+    }
+
+    body {
+      font-family: 'Segoe UI', 'PingFang SC', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    /* ─── 容器 ─── */
+    .container {
+      width: 100%;
+      max-width: 780px;
+    }
+
+    /* ─── 卡片 ─── */
+    .card {
+      background: var(--panel);
+      border-radius: var(--radius);
+      padding: 40px 48px;
+      box-shadow: 0 8px 32px rgba(0,0,0,.45);
+      text-align: center;
+    }
+
+    h1 {
+      font-size: 2rem;
+      letter-spacing: .04em;
+      margin-bottom: 10px;
+      color: #fff;
+    }
+    h2 {
+      font-size: 1.3rem;
+      color: var(--highlight);
+      margin-bottom: 24px;
+    }
+    p {
+      color: var(--muted);
+      line-height: 1.75;
+      font-size: .97rem;
+      margin-bottom: 12px;
+    }
+    p strong { color: var(--text); }
+
+    /* ─── 按钮 ─── */
+    .btn {
+      display: inline-block;
+      padding: 13px 40px;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform .12s, box-shadow .12s;
+      margin: 8px 6px;
+    }
+    .btn:active { transform: scale(.96); }
+    .btn-primary {
+      background: var(--highlight);
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(233,69,96,.35);
+    }
+    .btn-primary:hover { box-shadow: 0 6px 22px rgba(233,69,96,.5); }
+    .btn-secondary {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(15,52,96,.4);
+    }
+
+    /* ─── 颜色响应按钮 ─── */
+    .color-btns {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-top: 32px;
+    }
+    .color-btn {
+      width: 120px;
+      height: 56px;
+      border: none;
+      border-radius: 10px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform .1s, box-shadow .1s;
+      letter-spacing: .05em;
+    }
+    .color-btn:active { transform: scale(.93); }
+    .color-btn.red   { background:#f44336; color:#fff; box-shadow: 0 4px 14px rgba(244,67,54,.45); }
+    .color-btn.green { background:#4caf50; color:#fff; box-shadow: 0 4px 14px rgba(76,175,80,.45); }
+    .color-btn.blue  { background:#2196f3; color:#fff; box-shadow: 0 4px 14px rgba(33,150,243,.45); }
+    .color-btn.yellow{ background:#ffeb3b; color:#333; box-shadow: 0 4px 14px rgba(255,235,59,.4);  }
+    .color-btn:hover { transform: translateY(-2px); }
+    .color-btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+
+    /* ─── 刺激词 ─── */
+    #stimulus-area {
+      min-height: 130px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 30px 0 10px;
+    }
+    #stimulus-word {
+      font-size: 4.5rem;
+      font-weight: 900;
+      letter-spacing: .08em;
+      user-select: none;
+      transition: opacity .1s;
+    }
+
+    /* ─── 进度/状态 ─── */
+    .progress-bar-wrap {
+      background: var(--accent);
+      border-radius: 6px;
+      height: 7px;
+      margin: 18px 0 8px;
+      overflow: hidden;
+    }
+    #progress-bar {
+      height: 100%;
+      background: var(--highlight);
+      border-radius: 6px;
+      transition: width .3s;
+    }
+    #trial-counter { font-size: .85rem; color: var(--muted); margin-bottom: 6px; }
+
+    /* ─── 反馈 ─── */
+    #feedback {
+      min-height: 32px;
+      font-size: 1.4rem;
+      font-weight: 700;
+      letter-spacing: .06em;
+      margin-top: 8px;
+    }
+    .feedback-correct { color: var(--green); }
+    .feedback-wrong   { color: var(--red); }
+
+    /* ─── 块标题 ─── */
+    .block-badge {
+      display: inline-block;
+      padding: 5px 18px;
+      border-radius: 20px;
+      font-size: .85rem;
+      font-weight: 700;
+      letter-spacing: .08em;
+      margin-bottom: 18px;
+    }
+    .badge-congruent   { background: #1b4332; color: #74c69d; }
+    .badge-incongruent { background: #430914; color: #f4a0aa; }
+    .badge-neutral     { background: #1a2f4a; color: #7bb3f0; }
+    .badge-practice    { background: #2d2d00; color: #ffe066; }
+
+    /* ─── 结果表格 ─── */
+    .results-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 14px;
+      margin: 24px 0;
+    }
+    .result-cell {
+      background: var(--accent);
+      border-radius: 10px;
+      padding: 18px 12px;
+    }
+    .result-cell .label { font-size: .8rem; color: var(--muted); margin-bottom: 6px; }
+    .result-cell .value { font-size: 1.5rem; font-weight: 700; color: #fff; }
+    .result-cell .sub   { font-size: .8rem; color: var(--muted); margin-top: 4px; }
+
+    .stroop-effect-box {
+      border: 2px solid var(--highlight);
+      border-radius: 10px;
+      padding: 18px;
+      margin: 10px 0 24px;
+      background: rgba(233,69,96,.08);
+    }
+    .stroop-effect-box .eff-value {
+      font-size: 2rem;
+      font-weight: 900;
+      color: var(--highlight);
+    }
+
+    /* ─── RT分布 ─── */
+    #rt-chart-wrap { margin: 20px 0; }
+    canvas { border-radius: 8px; }
+
+    /* ─── 原始数据表 ─── */
+    .data-table-wrap { overflow-x: auto; max-height: 260px; overflow-y: auto; margin: 16px 0; }
+    table { width: 100%; border-collapse: collapse; font-size: .82rem; }
+    th, td { padding: 8px 10px; text-align: center; border-bottom: 1px solid rgba(255,255,255,.07); }
+    th { color: var(--highlight); position: sticky; top: 0; background: var(--panel); z-index: 1; }
+    tr:hover td { background: rgba(255,255,255,.04); }
+
+    /* ─── 工具提示 ─── */
+    .tooltip {
+      font-size: .78rem;
+      color: var(--muted);
+      margin-top: 4px;
+      font-style: italic;
+    }
+
+    /* ─── 屏幕切换 ─── */
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    /* ─── 修饰 ─── */
+    .divider { border: none; border-top: 1px solid rgba(255,255,255,.1); margin: 24px 0; }
+    .emoji { font-size: 2.5rem; margin-bottom: 12px; }
+    .highlight-text { color: var(--highlight); font-weight: 700; }
+    .correct-text   { color: var(--green); font-weight: 700; }
+    .wrong-text     { color: var(--red); font-weight: 700; }
+    .list-left      { text-align: left; max-width: 520px; margin: 0 auto; }
+    .list-left li   { margin-bottom: 8px; }
+
+    /* ─── 注意事项 ─── */
+    .notice-box {
+      background: rgba(255,235,59,.08);
+      border: 1px solid rgba(255,235,59,.3);
+      border-radius: 8px;
+      padding: 14px 20px;
+      margin: 16px 0;
+      text-align: left;
+      font-size: .88rem;
+      color: #ffe082;
+    }
+
+    /* ─── 响应式 ─── */
+    @media (max-width: 520px) {
+      .card { padding: 28px 20px; }
+      h1 { font-size: 1.5rem; }
+      #stimulus-word { font-size: 3.2rem; }
+      .results-grid { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <!-- ══════════════ 欢迎页 ══════════════ -->
+  <div id="screen-welcome" class="card screen active">
+    <div class="emoji">🧠</div>
+    <h1>Stroop 效应实验</h1>
+    <h2>注意与自动化加工的冲突</h2>
+    <p>本实验复现自 <strong>汪安圣《认知心理学》</strong> 第七章 "注意" 中经典的 Stroop（斯特鲁普）范式。</p>
+    <hr class="divider" />
+    <p><strong>实验背景</strong></p>
+    <p>
+      1935 年，美国心理学家 John Ridley Stroop 发现：当颜色词的<strong>字义</strong>与其<strong>呈现颜色</strong>不一致时（如用蓝色墨水写 "红"），
+      人们命名墨水颜色的速度会显著变慢，错误率也更高。
+      这一现象被称为 <span class="highlight-text">Stroop 干扰效应</span>，揭示了<em>阅读自动化</em>对有意识的颜色命名产生的干扰。
+    </p>
+    <hr class="divider" />
+    <p><strong>实验设计</strong></p>
+    <ul class="list-left" style="padding-left:20px; color: var(--muted);">
+      <li>🟢 <strong>一致条件</strong>（Congruent）：字义与颜色相同，如 <span style="color:#f44336">红</span></li>
+      <li>🔴 <strong>不一致条件</strong>（Incongruent）：字义与颜色冲突，如 <span style="color:#2196f3">红</span></li>
+      <li>⚪ <strong>中性条件</strong>（Neutral）：非颜色词，如 <span style="color:#4caf50">桌</span></li>
+    </ul>
+    <hr class="divider" />
+    <p><strong>您的任务</strong>：忽略文字的<em>字义</em>，尽快、准确地按下文字所呈现的<strong>墨水颜色</strong>对应的按钮。</p>
+    <br/>
+    <button class="btn btn-primary" onclick="goToInstructions()">查看详细说明 →</button>
+  </div>
+
+  <!-- ══════════════ 说明页 ══════════════ -->
+  <div id="screen-instructions" class="card screen">
+    <div class="emoji">📋</div>
+    <h1>实验说明</h1>
+    <hr class="divider" />
+    <p><strong>四种颜色</strong>将在屏幕中央显示，请根据文字的<span class="highlight-text">墨水颜色</span>尽快按下对应按钮：</p>
+
+    <div class="color-btns" style="margin-bottom:24px; pointer-events:none;">
+      <button class="color-btn red"   >红色</button>
+      <button class="color-btn green" >绿色</button>
+      <button class="color-btn blue"  >蓝色</button>
+      <button class="color-btn yellow">黄色</button>
+    </div>
+
+    <div class="notice-box">
+      ⚠️ <strong>请注意</strong>：判断的是文字的<strong>颜色</strong>，而不是文字的含义！<br/>
+      例如看到用<span style="color:#2196f3"><b>蓝色</b></span>写的"红"，应该按 <strong>蓝色</strong>。
+    </div>
+
+    <hr class="divider" />
+    <p><strong>实验流程</strong></p>
+    <ul class="list-left" style="padding-left:20px; color:var(--muted);">
+      <li>先完成 <strong>8 题练习</strong>，熟悉操作方式</li>
+      <li>再进行 <strong>3 个正式实验块</strong>（一致、不一致、中性），每块 <strong>16 题</strong></li>
+      <li>每题有 <strong>反馈提示</strong>；正式块间有休息页面</li>
+      <li>全程约 <strong>5–8 分钟</strong></li>
+    </ul>
+    <hr class="divider" />
+    <p class="tooltip">实验数据将在本页面本地计算，不会上传至任何服务器。</p>
+    <br/>
+    <button class="btn btn-secondary" onclick="goToScreen('screen-welcome')">← 返回</button>
+    <button class="btn btn-primary" onclick="startPractice()">开始练习 →</button>
+  </div>
+
+  <!-- ══════════════ 练习说明页 ══════════════ -->
+  <div id="screen-practice-intro" class="card screen">
+    <div class="emoji">🎯</div>
+    <h1>练习阶段</h1>
+    <p>接下来将进行 <strong>8 题练习</strong>，每题回答后会立即告诉你对错。</p>
+    <p>练习不计入最终数据，请放轻松熟悉操作。</p>
+    <br/>
+    <button class="btn btn-primary" onclick="startPracticeTrials()">开始练习</button>
+  </div>
+
+  <!-- ══════════════ 实验主界面 ══════════════ -->
+  <div id="screen-trial" class="card screen">
+    <div id="block-badge-area"></div>
+    <div id="trial-counter">第 — 题 / 共 — 题</div>
+    <div class="progress-bar-wrap">
+      <div id="progress-bar" style="width:0%"></div>
+    </div>
+
+    <div id="stimulus-area">
+      <div id="stimulus-word">+</div>
+    </div>
+
+    <div id="feedback"></div>
+
+    <div class="color-btns">
+      <button class="color-btn red"    onclick="handleResponse('red')"   >红色</button>
+      <button class="color-btn green"  onclick="handleResponse('green')" >绿色</button>
+      <button class="color-btn blue"   onclick="handleResponse('blue')"  >蓝色</button>
+      <button class="color-btn yellow" onclick="handleResponse('yellow')">黄色</button>
+    </div>
+  </div>
+
+  <!-- ══════════════ 块间休息页 ══════════════ -->
+  <div id="screen-break" class="card screen">
+    <div class="emoji">☕</div>
+    <h1>稍作休息</h1>
+    <p id="break-msg"></p>
+    <p>准备好后，点击按钮继续下一个实验块。</p>
+    <br/>
+    <button class="btn btn-primary" onclick="continueNextBlock()">继续 →</button>
+  </div>
+
+  <!-- ══════════════ 结果页 ══════════════ -->
+  <div id="screen-results" class="card screen">
+    <div class="emoji">📊</div>
+    <h1>实验结果</h1>
+    <h2>您的 Stroop 效应数据</h2>
+
+    <!-- Stroop效应量 -->
+    <div class="stroop-effect-box">
+      <div class="label" style="color:var(--muted); font-size:.9rem; margin-bottom:6px;">Stroop 干扰量（不一致 − 一致）</div>
+      <div id="stroop-effect-value" class="eff-value">— ms</div>
+      <div id="stroop-effect-interp" style="font-size:.9rem; color:var(--muted); margin-top:6px;"></div>
+    </div>
+
+    <!-- 三条件汇总 -->
+    <div class="results-grid">
+      <div class="result-cell">
+        <div class="label">🟢 一致条件</div>
+        <div id="res-con-rt" class="value">—</div>
+        <div class="sub">平均反应时 (ms)</div>
+        <div id="res-con-acc" class="sub"></div>
+      </div>
+      <div class="result-cell">
+        <div class="label">🔴 不一致条件</div>
+        <div id="res-inc-rt" class="value">—</div>
+        <div class="sub">平均反应时 (ms)</div>
+        <div id="res-inc-acc" class="sub"></div>
+      </div>
+      <div class="result-cell">
+        <div class="label">⚪ 中性条件</div>
+        <div id="res-neu-rt" class="value">—</div>
+        <div class="sub">平均反应时 (ms)</div>
+        <div id="res-neu-acc" class="sub"></div>
+      </div>
+    </div>
+
+    <!-- 图表 -->
+    <div id="rt-chart-wrap">
+      <canvas id="rtChart" height="220"></canvas>
+    </div>
+
+    <hr class="divider" />
+
+    <!-- 解释 -->
+    <div id="results-interpretation" style="text-align:left; color:var(--muted); font-size:.9rem; line-height:1.8;"></div>
+
+    <hr class="divider" />
+
+    <!-- 原始数据 -->
+    <p style="text-align:left; font-weight:600; color:var(--text); margin-bottom:8px;">📋 原始数据</p>
+    <div class="data-table-wrap">
+      <table id="raw-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>条件</th>
+            <th>词语</th>
+            <th>颜色</th>
+            <th>反应</th>
+            <th>正确</th>
+            <th>RT (ms)</th>
+          </tr>
+        </thead>
+        <tbody id="raw-tbody"></tbody>
+      </table>
+    </div>
+
+    <br/>
+    <button class="btn btn-secondary" onclick="downloadCSV()">⬇ 下载 CSV 数据</button>
+    <button class="btn btn-primary"   onclick="restartExperiment()">🔄 重新开始</button>
+  </div>
+
+</div><!-- /container -->
+
+<!-- ════════════════════════════════════════════════
+     JavaScript
+════════════════════════════════════════════════ -->
+<script>
+/* ───────────────────────────────────────────────
+   实验材料定义
+─────────────────────────────────────────────── */
+const COLORS = {
+  red:    { label: '红色', hex: '#f44336' },
+  green:  { label: '绿色', hex: '#4caf50' },
+  blue:   { label: '蓝色', hex: '#2196f3' },
+  yellow: { label: '黄色', hex: '#ffeb3b' },
+};
+const COLOR_WORDS = { red:'红', green:'绿', blue:'蓝', yellow:'黄' };
+// 中性词（非颜色词，同等笔画）
+const NEUTRAL_WORDS = ['桌','椅','书','笔','云','花','鸟','鱼'];
+
+const COLOR_KEYS = Object.keys(COLORS);
+
+/* 生成单个 trial 对象
+   type: 'congruent' | 'incongruent' | 'neutral' | 'practice' */
+function makeTrial(type) {
+  const inkColor = randFrom(COLOR_KEYS);
+  let word, wordType;
+  if (type === 'congruent') {
+    word = COLOR_WORDS[inkColor];
+    wordType = 'congruent';
+  } else if (type === 'incongruent') {
+    // 字义与颜色不同
+    const others = COLOR_KEYS.filter(c => c !== inkColor);
+    word = COLOR_WORDS[randFrom(others)];
+    wordType = 'incongruent';
+  } else if (type === 'neutral') {
+    word = randFrom(NEUTRAL_WORDS);
+    wordType = 'neutral';
+  } else {
+    // 练习：随机一致或不一致
+    const sub = Math.random() < .5 ? 'congruent' : 'incongruent';
+    return makeTrial(sub === 'congruent' ? 'congruent' : 'incongruent');
+  }
+  return { word, inkColor, correctResponse: inkColor, type: wordType };
+}
+
+/* 生成一个 block 的 trials（每个颜色各 trialsPerColor 次） */
+function makeBlock(type, trialsPerColor = 4) {
+  const trials = [];
+  for (const color of COLOR_KEYS) {
+    for (let i = 0; i < trialsPerColor; i++) {
+      const inkColor = color;
+      let word;
+      if (type === 'congruent') {
+        word = COLOR_WORDS[inkColor];
+      } else if (type === 'incongruent') {
+        const others = COLOR_KEYS.filter(c => c !== inkColor);
+        word = COLOR_WORDS[randFrom(others)];
+      } else {
+        word = randFrom(NEUTRAL_WORDS);
+      }
+      trials.push({ word, inkColor, correctResponse: inkColor, type });
+    }
+  }
+  return shuffle(trials);
+}
+
+function randFrom(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+/* ───────────────────────────────────────────────
+   实验状态
+─────────────────────────────────────────────── */
+const BLOCKS_ORDER = ['congruent', 'incongruent', 'neutral'];
+const BLOCK_LABELS = {
+  congruent:   { text: '一致条件', cls: 'badge-congruent' },
+  incongruent: { text: '不一致条件', cls: 'badge-incongruent' },
+  neutral:     { text: '中性条件', cls: 'badge-neutral' },
+  practice:    { text: '练习', cls: 'badge-practice' },
+};
+
+let state = {};
+
+function resetState() {
+  state = {
+    phase: 'practice',        // 'practice' | 'formal'
+    blockIdx: 0,              // 当前正式 block 索引
+    trialList: [],            // 当前 block 的 trial 列表
+    trialIdx: 0,              // 当前 trial 索引
+    stimulusOnset: 0,         // 刺激呈现时间
+    waitingResponse: false,
+    allData: [],              // 所有正式 trial 数据
+    practiceData: [],
+    feedbackTimeout: null,
+    fixationTimeout: null,
+  };
+}
+
+/* ───────────────────────────────────────────────
+   界面切换
+─────────────────────────────────────────────── */
+function goToScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function goToInstructions() { goToScreen('screen-instructions'); }
+
+/* ───────────────────────────────────────────────
+   练习阶段
+─────────────────────────────────────────────── */
+function startPractice() { goToScreen('screen-practice-intro'); }
+
+function startPracticeTrials() {
+  resetState();
+  state.phase = 'practice';
+  state.trialList = shuffle(
+    [...Array(4)].map(() => makeTrial('congruent')).concat(
+    [...Array(4)].map(() => makeTrial('incongruent')))
+  );
+  state.trialIdx = 0;
+  goToScreen('screen-trial');
+  setBlockBadge('practice');
+  nextTrial();
+}
+
+/* ───────────────────────────────────────────────
+   正式实验
+─────────────────────────────────────────────── */
+function startFormalExperiment() {
+  state.phase = 'formal';
+  state.blockIdx = 0;
+  startBlock(BLOCKS_ORDER[0]);
+}
+
+function startBlock(blockType) {
+  state.trialList = makeBlock(blockType, 4);   // 4×4=16 trials
+  state.trialIdx  = 0;
+  goToScreen('screen-trial');
+  setBlockBadge(blockType);
+  nextTrial();
+}
+
+function continueNextBlock() {
+  state.blockIdx++;
+  if (state.blockIdx < BLOCKS_ORDER.length) {
+    startBlock(BLOCKS_ORDER[state.blockIdx]);
+  } else {
+    showResults();
+  }
+}
+
+/* ───────────────────────────────────────────────
+   Trial 流程
+─────────────────────────────────────────────── */
+const FIXATION_DUR  = 500;   // ms
+const FEEDBACK_DUR  = 600;   // ms
+const ISI           = 300;   // inter-stimulus interval
+
+function nextTrial() {
+  clearFeedback();
+  disableButtons(true);
+  const total = state.trialList.length;
+
+  // 更新进度
+  document.getElementById('trial-counter').textContent =
+    `第 ${state.trialIdx + 1} 题 / 共 ${total} 题`;
+  document.getElementById('progress-bar').style.width =
+    `${(state.trialIdx / total) * 100}%`;
+
+  // 注视点
+  showStimulus('+', '#eaeaea');
+
+  state.fixationTimeout = setTimeout(() => {
+    const trial = state.trialList[state.trialIdx];
+    showStimulus(trial.word, COLORS[trial.inkColor].hex);
+    state.stimulusOnset = performance.now();
+    state.waitingResponse = true;
+    disableButtons(false);
+  }, FIXATION_DUR);
+}
+
+function showStimulus(text, color) {
+  const el = document.getElementById('stimulus-word');
+  el.style.opacity = '0';
+  setTimeout(() => {
+    el.textContent = text;
+    el.style.color = color;
+    el.style.opacity = '1';
+  }, 50);
+}
+
+function handleResponse(responseColor) {
+  if (!state.waitingResponse) return;
+  state.waitingResponse = false;
+  disableButtons(true);
+
+  const rt = Math.round(performance.now() - state.stimulusOnset);
+  const trial = state.trialList[state.trialIdx];
+  const correct = responseColor === trial.correctResponse;
+
+  // 反馈
+  showFeedback(correct);
+
+  // 记录数据
+  const record = {
+    trial:    state.trialIdx + 1,
+    block:    state.phase === 'practice' ? 'practice' : BLOCKS_ORDER[state.blockIdx],
+    type:     trial.type,
+    word:     trial.word,
+    inkColor: trial.inkColor,
+    response: responseColor,
+    correct,
+    rt,
+  };
+
+  if (state.phase === 'practice') {
+    state.practiceData.push(record);
+  } else {
+    state.allData.push(record);
+  }
+
+  // 前进
+  state.trialIdx++;
+  const total = state.trialList.length;
+
+  state.feedbackTimeout = setTimeout(() => {
+    clearFeedback();
+    if (state.trialIdx < total) {
+      setTimeout(nextTrial, ISI);
+    } else {
+      // 当前 block 结束
+      document.getElementById('progress-bar').style.width = '100%';
+      setTimeout(() => {
+        if (state.phase === 'practice') {
+          startFormalExperiment();
+        } else {
+          showBreak();
+        }
+      }, 400);
+    }
+  }, FEEDBACK_DUR);
+}
+
+function showFeedback(correct) {
+  const el = document.getElementById('feedback');
+  el.textContent = correct ? '✓ 正确' : '✗ 错误';
+  el.className = correct ? 'feedback-correct' : 'feedback-wrong';
+}
+function clearFeedback() {
+  const el = document.getElementById('feedback');
+  el.textContent = '';
+  el.className = '';
+}
+
+function disableButtons(disabled) {
+  document.querySelectorAll('.color-btn').forEach(b => b.disabled = disabled);
+}
+
+/* ───────────────────────────────────────────────
+   休息页
+─────────────────────────────────────────────── */
+function showBreak() {
+  const completed = state.blockIdx + 1;
+  const remaining = BLOCKS_ORDER.length - completed;
+  const blockName = BLOCK_LABELS[BLOCKS_ORDER[state.blockIdx]].text;
+  let msg = `<strong>${blockName}</strong> 已完成（第 ${completed} / ${BLOCKS_ORDER.length} 块）。`;
+  if (remaining > 0) {
+    msg += `还有 <strong>${remaining}</strong> 个实验块，请休息片刻再继续。`;
+  } else {
+    msg = '所有实验块已完成！点击按钮查看结果。';
+    document.querySelector('#screen-break .btn-primary').textContent = '查看结果 →';
+    document.querySelector('#screen-break .btn-primary').onclick = showResults;
+  }
+  document.getElementById('break-msg').innerHTML = msg;
+  goToScreen('screen-break');
+}
+
+/* ───────────────────────────────────────────────
+   结果分析
+─────────────────────────────────────────────── */
+function calcStats(data, type) {
+  const trials = data.filter(d => d.type === type);
+  const correct = trials.filter(d => d.correct);
+  const acc = trials.length ? (correct.length / trials.length * 100).toFixed(1) : '—';
+  const rts = correct.map(d => d.rt);
+  const meanRT = rts.length ? Math.round(rts.reduce((a,b)=>a+b,0)/rts.length) : null;
+  return { acc, meanRT, n: trials.length, nCorrect: correct.length };
+}
+
+function showResults() {
+  const con = calcStats(state.allData, 'congruent');
+  const inc = calcStats(state.allData, 'incongruent');
+  const neu = calcStats(state.allData, 'neutral');
+
+  document.getElementById('res-con-rt').textContent = con.meanRT ?? '—';
+  document.getElementById('res-inc-rt').textContent = inc.meanRT ?? '—';
+  document.getElementById('res-neu-rt').textContent = neu.meanRT ?? '—';
+  document.getElementById('res-con-acc').textContent = `正确率 ${con.acc}%`;
+  document.getElementById('res-inc-acc').textContent = `正确率 ${inc.acc}%`;
+  document.getElementById('res-neu-acc').textContent = `正确率 ${neu.acc}%`;
+
+  // Stroop效应量
+  const effect = (con.meanRT && inc.meanRT) ? inc.meanRT - con.meanRT : null;
+  const effEl = document.getElementById('stroop-effect-value');
+  const interpEl = document.getElementById('stroop-effect-interp');
+  if (effect !== null) {
+    effEl.textContent = `+${effect} ms`;
+    if (effect > 60) {
+      interpEl.textContent = '明显的 Stroop 效应 ✓ —— 您的阅读自动化程度较高，字义对颜色命名产生了显著干扰。';
+    } else if (effect > 20) {
+      interpEl.textContent = '中等 Stroop 效应 —— 干扰效应存在，符合实验预期。';
+    } else if (effect >= 0) {
+      interpEl.textContent = '较小 Stroop 效应 —— 可能需要更多 trials 来稳定效应量，或注意力控制较强。';
+    } else {
+      interpEl.textContent = '反向效应 —— 可能存在速度-正确率权衡，建议检查正确率数据。';
+    }
+  } else {
+    effEl.textContent = '数据不足';
+    interpEl.textContent = '';
+  }
+
+  // 解释
+  const interp = document.getElementById('results-interpretation');
+  interp.innerHTML = `
+    <p><strong>实验结论说明</strong></p>
+    <p>根据 Stroop（1935）的经典结论，<strong>不一致条件</strong>的反应时应显著长于<strong>一致条件</strong>，这是因为成年读者已经将阅读发展为高度<em>自动化</em>的加工过程——看到汉字时，字义会自动激活而无需意图，从而与需要注意力的颜色命名任务产生竞争。</p>
+    <p>汪安圣（2008）在《认知心理学》第七章指出，Stroop 效应属于典型的<strong>自动化加工与控制性加工冲突</strong>，说明自动化加工一旦习得便难以被主动抑制，需要额外认知资源才能克服干扰。</p>
+    ${effect !== null ? `<p>您的干扰量为 <strong>${effect} ms</strong>，${effect > 0 ? '与预期方向一致' : '方向未达预期，属正常个体差异'}。</p>` : ''}
+  `;
+
+  // 柱状图
+  drawChart(con.meanRT, inc.meanRT, neu.meanRT);
+
+  // 原始数据表
+  const tbody = document.getElementById('raw-tbody');
+  tbody.innerHTML = '';
+  state.allData.forEach((d, i) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${i+1}</td>
+      <td>${BLOCK_LABELS[d.type]?.text ?? d.type}</td>
+      <td style="color:${COLORS[d.inkColor]?.hex}">${d.word}</td>
+      <td>${COLORS[d.inkColor]?.label ?? d.inkColor}</td>
+      <td>${COLORS[d.response]?.label ?? d.response}</td>
+      <td>${d.correct ? '<span class="correct-text">✓</span>' : '<span class="wrong-text">✗</span>'}</td>
+      <td>${d.rt}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  goToScreen('screen-results');
+}
+
+/* ───────────────────────────────────────────────
+   Chart.js 柱状图（内联绘制，不依赖外部库）
+─────────────────────────────────────────────── */
+function drawChart(conRT, incRT, neuRT) {
+  const canvas = document.getElementById('rtChart');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.parentElement.clientWidth || 680;
+  canvas.width  = W;
+  canvas.height = 220;
+
+  const vals  = [conRT || 0, incRT || 0, neuRT || 0];
+  const labels= ['一致条件', '不一致条件', '中性条件'];
+  const colors= ['rgba(76,175,80,.85)', 'rgba(244,67,54,.85)', 'rgba(33,150,243,.85)'];
+
+  const PAD_L=60, PAD_R=20, PAD_T=28, PAD_B=44;
+  const maxV = Math.max(...vals, 600);
+  const chartH = canvas.height - PAD_T - PAD_B;
+  const chartW = canvas.width  - PAD_L - PAD_R;
+  const barW   = Math.floor(chartW / vals.length * 0.55);
+  const gap    = Math.floor(chartW / vals.length);
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // 背景
+  ctx.fillStyle = '#16213e';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Y轴网格
+  const ySteps = 5;
+  ctx.strokeStyle = 'rgba(255,255,255,.08)';
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= ySteps; i++) {
+    const y = PAD_T + chartH - (i / ySteps) * chartH;
+    ctx.beginPath(); ctx.moveTo(PAD_L, y); ctx.lineTo(PAD_L + chartW, y); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.4)';
+    ctx.font = '11px sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText(Math.round(maxV * i / ySteps), PAD_L - 6, y + 4);
+  }
+
+  // Y轴标签
+  ctx.fillStyle = 'rgba(255,255,255,.5)';
+  ctx.font = '11px sans-serif';
+  ctx.save(); ctx.translate(14, PAD_T + chartH/2); ctx.rotate(-Math.PI/2);
+  ctx.textAlign = 'center'; ctx.fillText('反应时 (ms)', 0, 0); ctx.restore();
+
+  // 柱子
+  vals.forEach((v, i) => {
+    const barH = (v / maxV) * chartH;
+    const x = PAD_L + i * gap + (gap - barW) / 2;
+    const y = PAD_T + chartH - barH;
+
+    // 渐变
+    const grad = ctx.createLinearGradient(0, y, 0, y + barH);
+    grad.addColorStop(0, colors[i]);
+    grad.addColorStop(1, colors[i].replace('.85', '.4'));
+    ctx.fillStyle = grad;
+
+    // 圆角矩形
+    const r = 5;
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + barW - r, y);
+    ctx.quadraticCurveTo(x + barW, y, x + barW, y + r);
+    ctx.lineTo(x + barW, y + barH);
+    ctx.lineTo(x, y + barH);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+    ctx.fill();
+
+    // 值标签
+    if (v > 0) {
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 13px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(v + ' ms', x + barW/2, y - 7);
+    }
+
+    // X轴标签
+    ctx.fillStyle = 'rgba(255,255,255,.65)';
+    ctx.font = '12px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(labels[i], x + barW/2, PAD_T + chartH + 20);
+  });
+
+  // 标题
+  ctx.fillStyle = 'rgba(255,255,255,.7)';
+  ctx.font = '13px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('各条件平均正确反应时对比', canvas.width/2, 16);
+}
+
+/* ───────────────────────────────────────────────
+   CSV 下载
+─────────────────────────────────────────────── */
+function downloadCSV() {
+  const header = ['trial','block','type','word','inkColor','response','correct','rt_ms'];
+  const rows = state.allData.map(d =>
+    [d.trial, d.block, d.type, d.word, d.inkColor, d.response, d.correct ? 1 : 0, d.rt].join(',')
+  );
+  const csv = '\uFEFF' + [header.join(','), ...rows].join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href = url; a.download = 'stroop_data.csv';
+  a.click(); URL.revokeObjectURL(url);
+}
+
+/* ───────────────────────────────────────────────
+   Block badge
+─────────────────────────────────────────────── */
+function setBlockBadge(type) {
+  const info = BLOCK_LABELS[type] || { text: type, cls: '' };
+  document.getElementById('block-badge-area').innerHTML =
+    `<span class="block-badge ${info.cls}">${info.text}</span>`;
+}
+
+/* ───────────────────────────────────────────────
+   重启
+─────────────────────────────────────────────── */
+function restartExperiment() {
+  resetState();
+  // 恢复 break 按钮默认状态
+  const breakBtn = document.querySelector('#screen-break .btn-primary');
+  breakBtn.textContent = '继续 →';
+  breakBtn.onclick = continueNextBlock;
+  goToScreen('screen-welcome');
+}
+
+/* 键盘支持（r=红 g=绿 b=蓝 y=黄） */
+document.addEventListener('keydown', e => {
+  if (!state.waitingResponse) return;
+  const map = { r:'red', g:'green', b:'blue', y:'yellow' };
+  if (map[e.key]) handleResponse(map[e.key]);
+});
+</script>
+</body>
+</html>
